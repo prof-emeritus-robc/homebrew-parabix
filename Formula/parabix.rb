@@ -25,6 +25,8 @@ class Parabix < Formula
   # Homebrew's LLVM is linked as libLLVM.dylib: revise (rebuild) this
   # formula when llvm moves to a new major version.
   depends_on "llvm"
+  # Linked directly by libparabix (Z3 is also a dependency of llvm).
+  depends_on "z3"
   # LLVM's own link dependencies, which libparabix links directly.
   depends_on "zstd"
 
