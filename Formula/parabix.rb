@@ -30,21 +30,11 @@ class Parabix < Formula
 
   uses_from_macos "zlib"
 
-  conflicts_with "csvkit", because: "both install `csvcut` and `csvgrep`"
-
-  # The default set of cmake/ParabixInstall.cmake without wc, which would
-  # hide the system's wc for everyone with Homebrew's bin first on PATH.
-  TOOLS = %w[
-    icgrep csvcut csvgrep csv2json xlit hexlines
-    gb18030 nfc nfd nfkd u32u16 u32u8 u8u16 x8u16
-  ].freeze
-
   def install
     args = %W[
       -DARTIFACT_MODE=Single
       -DPARABIX_INSTALL_SCOPE=User
       -DPARABIX_BUILD_TESTS=OFF
-      -DPARABIX_INSTALL_TOOLS=#{TOOLS.join(";")}
       -DLLVM_PATH=#{formula_opt_prefix("llvm")}
     ]
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args
@@ -66,5 +56,6 @@ class Parabix < Formula
     assert_equal "Moskva", pipe_output("#{bin}/xlit Russian-Latin/BGN", "Москва\n").strip
     assert_equal "abg", pipe_output("#{bin}/xlit Greek-Latin", "αβγ\n").strip
     assert_equal "1", pipe_output("#{bin}/icgrep -c Parabix", "one\ntwo Parabix\n").strip
+    assert_equal "2", pipe_output("#{bin}/wcount -l", "one\ntwo\n").strip
   end
 end
