@@ -1,0 +1,76 @@
+# Builds the formula from source, runs its test block, then uninstalls it.
+#
+# Triggers:
+#   push or pull request changing Formula/   that formula version
+#   weekly schedule                          catches breakage from new
+#                                            parabix-devel master commits and
+#                                            Homebrew llvm upgrades
+#   by hand (Actions tab, or gh workflow run brew-install.yml -f source=stable)
+#
+# source: head builds master (brew install --HEAD); stable builds the url and
+# sha256 of the formula, which works only once the v0.9.0 tag exists.  Until
+# then the automatic runs use head.
+
+name: brew install
+
+on:
+  push:
+    branches: [main]
+    paths: ["Formula/**", ".github/workflows/brew-install.yml"]
+  pull_request:
+    paths: ["Formula/**", ".github/workflows/brew-install.yml"]
+  schedule:
+    - cron: "23 11 * * 1"    # Mondays 11:23 UTC
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "What to build"
+        type: choice
+        options: [head, stable]
+        default: head
+
+concurrency:
+  group: brew-install-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: brew install (${{ matrix.os }}, ${{ inputs.source || 'head' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      FORMULA: prof-emeritus-robc/parabix/parabix
+      SOURCE_FLAG: ${{ (inputs.source || 'head') == 'head' && '--HEAD' || '' }}
+    steps:
+      # Taps this checkout as prof-emeritus-robc/parabix, so the formula
+      # tested is the one of this commit or pull request.
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+      - name: Style
+        run: brew style "$FORMULA"
+      - name: Install from source
+        run: brew install --build-from-source --verbose $SOURCE_FLAG "$FORMULA"
+      - name: Test
+        run: brew test --verbose "$FORMULA"
+      - name: Linkage
+        run: brew linkage --test "$FORMULA"
+      - name: Uninstall
+        run: |
+          brew uninstall "$FORMULA"
+          test ! -e "$(brew --prefix)/bin/xlit"
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brew-logs-${{ matrix.os }}
+          path: ~/Library/Logs/Homebrew
+          retention-days: 7
