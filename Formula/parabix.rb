@@ -2,8 +2,6 @@
 # prof-emeritus-robc/homebrew-parabix:
 #   brew install prof-emeritus-robc/parabix/parabix
 #   brew install --HEAD prof-emeritus-robc/parabix/parabix     (from master)
-# Until the release v0.9.0 is tagged, only --HEAD works (the sha256 below is
-# a placeholder).
 #
 # Built like doc/install.md's "Installing for your own use": one shared
 # library (ARTIFACT_MODE=Single) and the tools of the default set, with no
@@ -12,10 +10,8 @@
 class Parabix < Formula
   desc "CLDR transforms (xlit), Unicode regex search (icgrep) and other text tools"
   homepage "https://github.com/prof-emeritus-robc/parabix-devel"
-  # Fill in when the tag exists:
-  #   curl -sL <url> | shasum -a 256
   url "https://github.com/prof-emeritus-robc/parabix-devel/archive/refs/tags/v0.9.0.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "ceac07473a922e8bf719ad04f74463093cbabb6641bcc15fefcf34b52041cbfb"
   license "OSL-3.0"
   head "https://github.com/prof-emeritus-robc/parabix-devel.git", branch: "master"
 

@@ -5,14 +5,14 @@
 the CSV tools and the Unicode normalization and conversion tools.
 
 ```
-brew install --HEAD prof-emeritus-robc/parabix/parabix
+brew install prof-emeritus-robc/parabix/parabix
 ```
 
-`--HEAD` builds from `master`; it will not be needed once v0.9.0 is released.
-The tools compile their kernels with LLVM on first use and keep them in
-`~/.parabix/objcache`.
+This builds the latest release (v0.9.0); `brew install --HEAD …` builds
+`master` instead.  The tools compile their kernels with LLVM on first use
+and keep them in `~/.parabix/objcache`.
 
 The workflow `brew install` (`.github/workflows/brew-install.yml`) builds the
-formula from source, runs its test and uninstalls it, on every change to
-`Formula/` and weekly; start it by hand with
-`gh workflow run brew-install.yml [-f source=stable]`.
+formula from source, runs its test and uninstalls it: the release on every
+change to `Formula/`, the release and `master` weekly; start it by hand with
+`gh workflow run brew-install.yml [-f source=head]`.
