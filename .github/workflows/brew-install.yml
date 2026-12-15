@@ -1,15 +1,14 @@
 # Builds the formula from source, runs its test block, then uninstalls it.
 #
 # Triggers:
-#   push or pull request changing Formula/   that formula version
-#   weekly schedule                          catches breakage from new
-#                                            parabix-devel master commits and
-#                                            Homebrew llvm upgrades
-#   by hand (Actions tab, or gh workflow run brew-install.yml -f source=stable)
+#   push or pull request changing Formula/   stable
+#   weekly schedule                          stable and head: catches breakage
+#                                            from Homebrew llvm upgrades and
+#                                            new parabix-devel master commits
+#   by hand (Actions tab, or gh workflow run brew-install.yml -f source=head)
 #
-# source: head builds master (brew install --HEAD); stable builds the url and
-# sha256 of the formula, which works only once the v0.9.0 tag exists.  Until
-# then the automatic runs use head.
+# source: stable builds the url and sha256 of the formula (the release);
+# head builds master (brew install --HEAD).
 
 name: brew install
 
@@ -26,8 +25,8 @@ on:
       source:
         description: "What to build"
         type: choice
-        options: [head, stable]
-        default: head
+        options: [stable, head]
+        default: stable
 
 concurrency:
   group: brew-install-${{ github.ref }}
@@ -38,18 +37,19 @@ permissions:
 
 jobs:
   install:
-    name: brew install (${{ matrix.os }}, ${{ inputs.source || 'head' }})
+    name: brew install (${{ matrix.os }}, ${{ matrix.source }})
     strategy:
       fail-fast: false
       matrix:
         os: [macos-15]
+        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.source) || github.event_name == 'schedule' && '["stable", "head"]' || '["stable"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
       FORMULA: prof-emeritus-robc/parabix/parabix
-      SOURCE_FLAG: ${{ (inputs.source || 'head') == 'head' && '--HEAD' || '' }}
+      SOURCE_FLAG: ${{ matrix.source == 'head' && '--HEAD' || '' }}
     steps:
       # Taps this checkout as prof-emeritus-robc/parabix, so the formula
       # tested is the one of this commit or pull request.
@@ -71,6 +71,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: brew-logs-${{ matrix.os }}
+          name: brew-logs-${{ matrix.os }}-${{ matrix.source }}
           path: ~/Library/Logs/Homebrew
           retention-days: 7
